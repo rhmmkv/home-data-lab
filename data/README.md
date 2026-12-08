@@ -1,6 +1,6 @@
 # Данные
 
-В репозитории два набора: Olist (версии 0.1–0.2) и REES46 Electronics (версия 0.3). Исходные файлы в Git не входят; [sources.json](sources.json) содержит ссылки на источники, SHA-256 архивов и CSV, размеры, число строк и заголовки.
+В репозитории три набора: Olist (версии 0.1–0.2), REES46 Electronics (версия 0.3) и A/B-тест страницы (версия 0.4). Исходные файлы в Git не входят; [sources.json](sources.json) содержит ссылки на источники, SHA-256 архивов и CSV, размеры, число строк и заголовки.
 
 ## Olist
 
@@ -48,3 +48,11 @@
 3. Выполнить [скрипт импорта](../scripts/import_rees46.sh): он создаёт таблицу ([SQL 01](../sql/rees46/01_create_tables.sql)), загружает CSV через `COPY` и сверяет 11 показателей с исходным файлом ([SQL 02](../sql/rees46/02_verify_import.sql)).
 
 Для дашборда страницы 1 тот же `events.csv` загружается в Power BI Desktop файлом.
+
+## A/B-тест
+
+Источник — [A/B Testing](https://www.kaggle.com/datasets/zhangluyuan/ab-testing), файл `ab_data.csv`: 294 478 строк, 290 584 пользователя, время захода — с 02.01.2017 13:42 по 24.01.2017 13:41. Столбцы: `user_id, timestamp, group, landing_page, converted`. Пропусков нет.
+
+Файл `countries.csv` (`user_id, country`; 290 586 строк, страны US / UK / CA) в этом наборе отсутствует. Он взят из набора [E-commerce A/B testing 2022](https://www.kaggle.com/datasets/putdejudomthai/ecommerce-ab-testing-2022-dataset1), где опубликован вместе с тем же `ab_data.csv`. Все 290 584 пользователя `ab_data.csv` в нём есть; один `user_id` записан дважды с одинаковой страной.
+
+Оба CSV скачаны вручную со страниц Kaggle и не преобразуются; SHA-256, размеры и число строк — в [sources.json](sources.json). Для анализа файлы кладутся в `data/raw/ab-test/`, база данных не используется. Проверки данных (пользователи, видевшие обе страницы, соотношение групп) описаны в [отчёте](../analysis/ab-test/REPORT.md#качество-данных).
