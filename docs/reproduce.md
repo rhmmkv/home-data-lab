@@ -105,3 +105,29 @@ PostgreSQL не нужен: [ноутбук](../analysis/ab-test/notebooks/ab_te
 3. Выполнить ноутбук сверху вниз из его каталога.
 
 Ожидаемые значения: 290 584 пользователя после очистки, конверсия 12,04% и 11,88%, p = 0,19, 95% ДИ разницы −0,39…+0,08 п.п. Симуляция использует фиксированное зерно (`default_rng(42)`); при другой версии NumPy доли могут немного отличаться. Ноутбук сохраняет график `analysis/ab-test/daily_conversion.png`.
+
+## 9. Повторить витрину и прогноз (версия 0.5)
+
+Нужна загруженная таблица `rees46.events` (раздел 7). Из каталога с Compose-файлом PostgreSQL, рядом с которым лежит `sql/`:
+
+```bash
+docker compose exec -T database psql -X -v ON_ERROR_STOP=1 -U lab_admin -d home_data_lab < sql/rees46/06_mart.sql
+```
+
+```bash
+docker compose exec -T database psql -X -v ON_ERROR_STOP=1 -P pager=off -U lab_admin -d home_data_lab < sql/rees46/07_verify_mart.sql
+```
+
+Первая команда создаёт схему `mart`, две материализованные витрины, уникальные индексы и права чтения для `analyst` в одной транзакции: `SELECT 2370` и `SELECT 158` — число строк в витринах. Вторая выводит 13 проверок ([требования](mart.md#проверки)); во всех строках `matches` должно быть `t`. Если схема `mart` уже существует, первая команда остановится и ничего не изменит.
+
+Обновление после новой загрузки — полный пересчёт, затем снова проверка:
+
+```bash
+docker compose exec -T database psql -X -v ON_ERROR_STOP=1 -U lab_admin -d home_data_lab -c "REFRESH MATERIALIZED VIEW mart.daily_category;" -c "REFRESH MATERIALIZED VIEW mart.daily_users;"
+```
+
+[Ноутбук прогноза](../analysis/forecast/notebooks/forecast.ipynb) читает витрину ролью `analyst` через SSH-туннель на `127.0.0.1:15432` (пароль — из `~/.pgpass`). Выполнить его сверху вниз из каталога `analysis/forecast/notebooks/`; графики сохраняются в `analysis/forecast/figures/`. Графики слайдов — `python slides_charts.py` из `analysis/forecast/`.
+
+Версии, на которых получены результаты: Python 3.14.6, pandas 3.0.3, NumPy 2.4.6, statsmodels 0.14.6, matplotlib 3.11.0, SQLAlchemy 2.0.51, psycopg 3.3.2.
+
+Ожидаемые значения: выручка за весь период 5 125 113,92; на февральской проверке MAPE — 15,2% (1 неделя), 14,2% (4 недели), 13,6% (экспоненциальное сглаживание); скорость забывания 0,43; прогноз на март — 1 401 647 при скорости забывания 0,37. Подбор параметров сглаживания численный: на другой версии statsmodels числа могут немного отличаться.
